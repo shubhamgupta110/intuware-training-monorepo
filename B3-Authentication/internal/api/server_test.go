@@ -20,7 +20,7 @@ func TestB1Endpoints(t *testing.T) {
 		t.Run(tt.path, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodGet, tt.path, nil)
-			NewServer("test").ServeHTTP(rec, req)
+			newTestServer(t).ServeHTTP(rec, req)
 
 			if rec.Code != http.StatusOK {
 				t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)

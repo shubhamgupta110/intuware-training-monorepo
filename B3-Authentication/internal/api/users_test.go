@@ -130,6 +130,11 @@ func TestLongestPasswordIsHashed(testContext *testing.T) {
 	if passwordMatches(passwordHash, longestPassword[:71]+"b") {
 		testContext.Error("a password with a different last byte matches")
 	}
+
+	// bcrypt ignores everything after 72 bytes when comparing.
+	if passwordMatches(passwordHash, longestPassword+"extra") {
+		testContext.Error("the longest password followed by extra text matches")
+	}
 }
 
 func TestNormalizeEmail(testContext *testing.T) {

@@ -83,8 +83,11 @@ func hashPassword(password string, bcryptCost int) (string, error) {
 }
 
 // passwordMatches reports whether the password belongs to the bcrypt hash.
+// The length check is needed because bcrypt ignores everything after 72
+// bytes when comparing, so a correct password plus extra text would match.
 func passwordMatches(passwordHash, password string) bool {
-	return bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password)) == nil
+	return len(password) <= maxPasswordLength &&
+		bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password)) == nil
 }
 
 // UserStore is an in-memory, concurrency-safe store of users.
