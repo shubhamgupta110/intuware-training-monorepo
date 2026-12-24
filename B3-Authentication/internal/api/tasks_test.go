@@ -64,7 +64,7 @@ func checkErrorResponse(testContext *testing.T, responseRecorder *httptest.Respo
 }
 
 func TestTaskCRUD(testContext *testing.T) {
-	httpHandler := newTestServer(testContext)
+	httpHandler := newAuthenticatedTestServer(testContext)
 
 	responseRecorder := performRequest(testContext, httpHandler, "POST", "/tasks", `{"title":" first "}`)
 	expectedTask := Task{ID: 1, Title: "first", Status: StatusTodo}
@@ -119,7 +119,7 @@ func TestTaskCRUD(testContext *testing.T) {
 }
 
 func TestListTasks(testContext *testing.T) {
-	httpHandler := newTestServer(testContext)
+	httpHandler := newAuthenticatedTestServer(testContext)
 
 	// An empty list must be [], not null.
 	if responseRecorder := performRequest(testContext, httpHandler, "GET", "/tasks", ""); !strings.Contains(responseRecorder.Body.String(), `"data":[]`) {
@@ -189,7 +189,7 @@ func TestListTasks(testContext *testing.T) {
 }
 
 func TestTaskErrors(testContext *testing.T) {
-	httpHandler := newTestServer(testContext)
+	httpHandler := newAuthenticatedTestServer(testContext)
 
 	decodeResponse[Task](
 		testContext,

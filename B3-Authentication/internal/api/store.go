@@ -14,13 +14,16 @@ const (
 
 // Task is a single to-do item.
 type Task struct {
-	ID     int    `json:"id"`
-	Title  string `json:"title"`
-	Status string `json:"status"`
+	ID      int    `json:"id"`
+	OwnerID string `json:"-"` // the user it belongs to; never sent to clients
+	Title   string `json:"title"`
+	Status  string `json:"status"`
 }
 
 // TaskStore is an in-memory, concurrency-safe store of tasks.
 // It stores Task values (not pointers), so everything it returns is a copy.
+// Every method works only on the tasks of the given owner. A task of another
+// owner is treated as if it did not exist.
 // Inputs are assumed to be validated by the caller (the HTTP handlers).
 type TaskStore struct {
 	mutex  sync.RWMutex
@@ -36,16 +39,16 @@ func NewTaskStore() *TaskStore {
 	}
 }
 
-// List returns one page of tasks ordered by ascending ID, plus the total
-// number of tasks matching the filter. An empty status matches all tasks.
-// A page past the end yields an empty (non-nil) slice.
-func (taskStore *TaskStore) List(taskStatus string, pageNumber, pageLimit int) ([]Task, int) {
+// List returns one page of the owner's tasks ordered by ascending ID, plus
+// the total number of the owner's tasks matching the filter. An empty status
+// matches all tasks. A page past the end yields an empty (non-nil) slice.
+func (taskStore *TaskStore) List(ownerID, taskStatus string, pageNumber, pageLimit int) ([]Task, int) {
 	taskStore.mutex.RLock()
 
-	matchingTasks := make([]Task, 0, len(taskStore.tasks))
+	matchingTasks := []Task{}
 
 	for _, task := range taskStore.tasks {
-		if taskStatus == "" || task.Status == taskStatus {
+		if task.OwnerID == ownerID && (taskStatus == "" || task.Status == taskStatus) {
 			matchingTasks = append(matchingTasks, task)
 		}
 	}
@@ -73,26 +76,37 @@ func (taskStore *TaskStore) List(taskStatus string, pageNumber, pageLimit int) (
 	return pageTasks, total
 }
 
-// Get returns the task with the given ID, if it exists.
-func (taskStore *TaskStore) Get(taskID int) (Task, bool) {
+// ownedTask returns the task if it exists and belongs to the owner.
+// The caller must hold the mutex.
+func (taskStore *TaskStore) ownedTask(ownerID string, taskID int) (Task, bool) {
+	task, taskExists := taskStore.tasks[taskID]
+
+	if !taskExists || task.OwnerID != ownerID {
+		return Task{}, false
+	}
+
+	return task, true
+}
+
+// Get returns the owner's task with the given ID, if it exists.
+func (taskStore *TaskStore) Get(ownerID string, taskID int) (Task, bool) {
 	taskStore.mutex.RLock()
 	defer taskStore.mutex.RUnlock()
 
-	task, taskExists := taskStore.tasks[taskID]
-
-	return task, taskExists
+	return taskStore.ownedTask(ownerID, taskID)
 }
 
-// Create adds a new task and returns it with its assigned ID.
+// Create adds a new task for the owner and returns it with its assigned ID.
 // IDs come from an incrementing counter and are never reused.
-func (taskStore *TaskStore) Create(title, taskStatus string) Task {
+func (taskStore *TaskStore) Create(ownerID, title, taskStatus string) Task {
 	taskStore.mutex.Lock()
 	defer taskStore.mutex.Unlock()
 
 	task := Task{
-		ID:     taskStore.nextID,
-		Title:  title,
-		Status: taskStatus,
+		ID:      taskStore.nextID,
+		OwnerID: ownerID,
+		Title:   title,
+		Status:  taskStatus,
 	}
 
 	taskStore.tasks[task.ID] = task
@@ -101,38 +115,32 @@ func (taskStore *TaskStore) Create(title, taskStatus string) Task {
 	return task
 }
 
-// Update replaces the title and status of an existing task.
-// It reports false if no task has the given ID.
-func (taskStore *TaskStore) Update(taskID int, title, taskStatus string) (Task, bool) {
+// Update replaces the title and status of the owner's task.
+// It reports false if the owner has no task with the given ID.
+func (taskStore *TaskStore) Update(ownerID string, taskID int, title, taskStatus string) (Task, bool) {
 	taskStore.mutex.Lock()
 	defer taskStore.mutex.Unlock()
 
-	_, taskExists := taskStore.tasks[taskID]
+	task, taskFound := taskStore.ownedTask(ownerID, taskID)
 
-	if !taskExists {
+	if !taskFound {
 		return Task{}, false
 	}
 
-	task := Task{
-		ID:     taskID,
-		Title:  title,
-		Status: taskStatus,
-	}
-
+	task.Title = title
+	task.Status = taskStatus
 	taskStore.tasks[taskID] = task
 
 	return task, true
 }
 
-// Delete removes the task with the given ID.
-// It reports false if no task has the given ID.
-func (taskStore *TaskStore) Delete(taskID int) bool {
+// Delete removes the owner's task with the given ID.
+// It reports false if the owner has no task with the given ID.
+func (taskStore *TaskStore) Delete(ownerID string, taskID int) bool {
 	taskStore.mutex.Lock()
 	defer taskStore.mutex.Unlock()
 
-	_, taskExists := taskStore.tasks[taskID]
-
-	if !taskExists {
+	if _, taskFound := taskStore.ownedTask(ownerID, taskID); !taskFound {
 		return false
 	}
 

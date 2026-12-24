@@ -13,7 +13,7 @@ import (
 func TestConcurrentRequests(testContext *testing.T) {
 	const workerCount = 50
 
-	httpHandler := newTestServer(testContext)
+	httpHandler := newAuthenticatedTestServer(testContext)
 	assignedTaskIDs := make([]int, workerCount)
 
 	var waitGroup sync.WaitGroup

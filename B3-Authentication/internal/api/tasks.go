@@ -37,7 +37,7 @@ type taskList struct {
 	Total int    `json:"total"`
 }
 
-func (handler *taskHandler) list(responseWriter http.ResponseWriter, request *http.Request) {
+func (handler *taskHandler) list(responseWriter http.ResponseWriter, request *http.Request, user User) {
 	taskStatus, pageNumber, pageLimit, queryError := parseListQuery(request)
 
 	if queryError != nil {
@@ -45,7 +45,7 @@ func (handler *taskHandler) list(responseWriter http.ResponseWriter, request *ht
 		return
 	}
 
-	taskItems, totalTasks := handler.store.List(taskStatus, pageNumber, pageLimit)
+	taskItems, totalTasks := handler.store.List(user.ID, taskStatus, pageNumber, pageLimit)
 
 	writeJSON(responseWriter, http.StatusOK, taskList{
 		Data:  taskItems,
@@ -55,14 +55,14 @@ func (handler *taskHandler) list(responseWriter http.ResponseWriter, request *ht
 	})
 }
 
-func (handler *taskHandler) get(responseWriter http.ResponseWriter, request *http.Request) {
+func (handler *taskHandler) get(responseWriter http.ResponseWriter, request *http.Request, user User) {
 	taskID, isValid := parseID(responseWriter, request)
 
 	if !isValid {
 		return
 	}
 
-	task, taskFound := handler.store.Get(taskID)
+	task, taskFound := handler.store.Get(user.ID, taskID)
 
 	if !taskFound {
 		writeNotFound(responseWriter)
@@ -72,20 +72,20 @@ func (handler *taskHandler) get(responseWriter http.ResponseWriter, request *htt
 	writeJSON(responseWriter, http.StatusOK, task)
 }
 
-func (handler *taskHandler) create(responseWriter http.ResponseWriter, request *http.Request) {
+func (handler *taskHandler) create(responseWriter http.ResponseWriter, request *http.Request, user User) {
 	taskTitle, taskStatus, isValid := readTask(responseWriter, request, false)
 
 	if !isValid {
 		return
 	}
 
-	createdTask := handler.store.Create(taskTitle, taskStatus)
+	createdTask := handler.store.Create(user.ID, taskTitle, taskStatus)
 
 	responseWriter.Header().Set("Location", fmt.Sprintf("/tasks/%d", createdTask.ID))
 	writeJSON(responseWriter, http.StatusCreated, createdTask)
 }
 
-func (handler *taskHandler) update(responseWriter http.ResponseWriter, request *http.Request) {
+func (handler *taskHandler) update(responseWriter http.ResponseWriter, request *http.Request, user User) {
 	taskID, isValid := parseID(responseWriter, request)
 
 	if !isValid {
@@ -98,7 +98,7 @@ func (handler *taskHandler) update(responseWriter http.ResponseWriter, request *
 		return
 	}
 
-	updatedTask, taskFound := handler.store.Update(taskID, taskTitle, taskStatus)
+	updatedTask, taskFound := handler.store.Update(user.ID, taskID, taskTitle, taskStatus)
 
 	if !taskFound {
 		writeNotFound(responseWriter)
@@ -108,14 +108,14 @@ func (handler *taskHandler) update(responseWriter http.ResponseWriter, request *
 	writeJSON(responseWriter, http.StatusOK, updatedTask)
 }
 
-func (handler *taskHandler) delete(responseWriter http.ResponseWriter, request *http.Request) {
+func (handler *taskHandler) delete(responseWriter http.ResponseWriter, request *http.Request, user User) {
 	taskID, isValid := parseID(responseWriter, request)
 
 	if !isValid {
 		return
 	}
 
-	if !handler.store.Delete(taskID) {
+	if !handler.store.Delete(user.ID, taskID) {
 		writeNotFound(responseWriter)
 		return
 	}

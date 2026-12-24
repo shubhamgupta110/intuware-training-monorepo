@@ -15,7 +15,8 @@ func NewServer(config Config) (http.Handler, error) {
 		return nil, adminError
 	}
 
-	authHandler, authError := newAuthHandler(userStore, NewTokenService(config), config.BcryptCost)
+	tokenService := NewTokenService(config)
+	authHandler, authError := newAuthHandler(userStore, tokenService, config.BcryptCost)
 
 	if authError != nil {
 		return nil, authError
@@ -35,13 +36,14 @@ func NewServer(config Config) (http.Handler, error) {
 	router.HandleFunc("POST /auth/login", authHandler.login)
 	router.HandleFunc("POST /auth/refresh", authHandler.refresh)
 
+	auth := &authMiddleware{users: userStore, tokens: tokenService}
 	taskHandler := &taskHandler{store: NewTaskStore()}
 
-	router.HandleFunc("GET /tasks", taskHandler.list)
-	router.HandleFunc("GET /tasks/{id}", taskHandler.get)
-	router.HandleFunc("POST /tasks", taskHandler.create)
-	router.HandleFunc("PUT /tasks/{id}", taskHandler.update)
-	router.HandleFunc("DELETE /tasks/{id}", taskHandler.delete)
+	router.HandleFunc("GET /tasks", auth.requireAuth(taskHandler.list))
+	router.HandleFunc("GET /tasks/{id}", auth.requireAuth(taskHandler.get))
+	router.HandleFunc("POST /tasks", auth.requireAuth(taskHandler.create))
+	router.HandleFunc("PUT /tasks/{id}", auth.requireAuth(taskHandler.update))
+	router.HandleFunc("DELETE /tasks/{id}", auth.requireAuth(taskHandler.delete))
 
 	return router, nil
 }
