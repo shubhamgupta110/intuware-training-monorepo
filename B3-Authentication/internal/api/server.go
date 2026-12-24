@@ -45,6 +45,10 @@ func NewServer(config Config) (http.Handler, error) {
 	router.HandleFunc("PUT /tasks/{id}", auth.requireAuth(taskHandler.update))
 	router.HandleFunc("DELETE /tasks/{id}", auth.requireAuth(taskHandler.delete))
 
+	adminHandler := &adminHandler{users: userStore}
+
+	router.HandleFunc("GET /admin/users", auth.requireAuth(requireAdmin(adminHandler.listUsers)))
+
 	return router, nil
 }
 

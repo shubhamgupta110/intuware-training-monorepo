@@ -50,6 +50,20 @@ func (middleware *authMiddleware) requireAuth(next authenticatedHandler) http.Ha
 	}
 }
 
+// requireAdmin calls next only for users with the admin role. Other users get
+// a 403 response: they are logged in, so a 401 would be wrong. It must be
+// used inside requireAuth, which loads the user and their role from the store.
+func requireAdmin(next authenticatedHandler) authenticatedHandler {
+	return func(responseWriter http.ResponseWriter, request *http.Request, user User) {
+		if user.Role != RoleAdmin {
+			writeError(responseWriter, http.StatusForbidden, "forbidden", "admin role is required")
+			return
+		}
+
+		next(responseWriter, request, user)
+	}
+}
+
 // bearerToken reads the token from an "Authorization: Bearer <token>" header.
 func bearerToken(request *http.Request) (string, bool) {
 	scheme, token, _ := strings.Cut(request.Header.Get("Authorization"), " ")

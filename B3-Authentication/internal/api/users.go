@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
+	"sort"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -131,6 +132,25 @@ func (userStore *UserStore) Create(email, passwordHash, role string) (User, bool
 	userStore.userIDByEmail[email] = user.ID
 
 	return user, true
+}
+
+// List returns all users ordered by email.
+func (userStore *UserStore) List() []User {
+	userStore.mutex.RLock()
+
+	users := make([]User, 0, len(userStore.users))
+
+	for _, user := range userStore.users {
+		users = append(users, user)
+	}
+
+	userStore.mutex.RUnlock()
+
+	sort.Slice(users, func(firstUserIndex, secondUserIndex int) bool {
+		return users[firstUserIndex].Email < users[secondUserIndex].Email
+	})
+
+	return users
 }
 
 // GetByID returns the user with the given ID, if it exists.
