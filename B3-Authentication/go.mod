@@ -1,4 +1,4 @@
-module b1-hello-api
+module B3-Authentication
 
 go 1.27.5
 

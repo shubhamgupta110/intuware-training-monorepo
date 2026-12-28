@@ -3,15 +3,18 @@ package api
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 )
 
 // NewServer returns an HTTP handler with the API routes registered.
 // It fails if the configured admin user is not valid.
 func NewServer(config Config) (http.Handler, error) {
+	log.Println("Creating API server")
 	userStore := NewUserStore()
 
 	if adminError := createAdmin(userStore, config); adminError != nil {
+		log.Printf("Failed to create admin user: %v\n", adminError)
 		return nil, adminError
 	}
 

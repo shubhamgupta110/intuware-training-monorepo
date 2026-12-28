@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"b1-hello-api/internal/api"
+	"B3-Authentication/internal/api"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
