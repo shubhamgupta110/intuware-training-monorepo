@@ -73,12 +73,12 @@ The server must also decide which algorithm it accepts. B3 allows only HS256, so
 
 **What was hardest to understand?**
 
-_TODO_
+Understanding JWT authentication and refresh token rotation was the hardest part for me. Initially, I found it difficult to understand how access tokens and refresh tokens work together, how middleware validates a token, and how the server prevents a refresh token from being reused. Understanding the complete authentication flow made these concepts clearer.
 
 **What surprised me most?**
 
-_TODO_
+What surprised me most was that JWT tokens are signed but not encrypted. Anyone who has the token can decode its payload, so sensitive information such as passwords should never be stored inside it. I also learned that refresh tokens must be rotated and old tokens must not be reused.
 
 **What would I do differently next time?**
 
-_TODO_
+Next time, I would spend more time understanding the authentication flow and planning the API endpoints, token lifecycle, middleware and test cases before implementation. I would continue writing tests alongside each feature and review the implementation step by step. This would help me understand the code better and identify problems earlier.
